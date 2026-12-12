@@ -181,10 +181,153 @@ function statCard(label, value) {
         </div>
     `;
 }
+function getSelectedPeriodLabel() {
+    return selectedYear === "all"
+        ? "Gesamt – alle Jahre"
+        : `Jahresrückblick ${selectedYear}`;
+}
 
+function buildShareText() {
+    const stats = getStats();
+
+    return [
+        "Road to Ironman",
+        "Dario’s Journey",
+        "",
+        getSelectedPeriodLabel(),
+        `Trainingseinheiten: ${stats.count}`,
+        `Trainingsstunden: ${formatNumber(stats.hours)} h`,
+        `Aktuelle Woche: ${formatNumber(stats.weekHours)} h`,
+        `Letztes Training: ${stats.lastDate}`,
+        "",
+        "Turn fear into motion"
+    ].join("\n");
+}
+
+function shareWhatsApp() {
+    const text = buildShareText();
+    const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+    window.open(url, "_blank");
+}
+
+function copyShareText() {
+    const text = buildShareText();
+
+    navigator.clipboard.writeText(text)
+        .then(() => {
+            alert("Share-Text kopiert!");
+        })
+        .catch(() => {
+            alert("Text konnte nicht kopiert werden.");
+        });
+}
 // STARTSEITE
 
 function showDashboard() {
+    const stats = getStats();
+
+    main.innerHTML = `
+        ${yearSelector()}
+
+        <h2>Meine Übersicht</h2>
+
+        <div class="stats-grid">
+
+            ${statCard("Trainingseinheiten", stats.count)}
+
+            ${statCard(
+                "Trainingsstunden",
+                formatNumber(stats.hours) + " h"
+            )}
+
+            ${statCard(
+                "Aktuelle Woche",
+                formatNumber(stats.weekHours) + " h"
+            )}
+
+            ${statCard(
+                "Letztes Training",
+                stats.lastDate
+            )}
+
+        </div>
+
+        <h2>Share Card</h2>
+
+        <div class="share-card">
+            <p class="share-kicker">Road to Ironman</p>
+            <h3 class="share-title">Dario’s Journey</h3>
+            <p class="share-period">${getSelectedPeriodLabel()}</p>
+
+            <div class="share-metrics">
+                <div class="share-metric">
+                    <small>Einheiten</small>
+                    <strong>${stats.count}</strong>
+                </div>
+
+                <div class="share-metric">
+                    <small>Stunden</small>
+                    <strong>${formatNumber(stats.hours)} h</strong>
+                </div>
+
+                <div class="share-metric">
+                    <small>Aktuelle Woche</small>
+                    <strong>${formatNumber(stats.weekHours)} h</strong>
+                </div>
+
+                <div class="share-metric">
+                    <small>Letztes Training</small>
+                    <strong>${stats.lastDate}</strong>
+                </div>
+            </div>
+
+            <p class="share-quote">Turn fear into motion</p>
+        </div>
+
+        <div class="share-actions">
+            <button class="secondary-button" onclick="shareWhatsApp()">
+                Per WhatsApp teilen
+            </button>
+
+            <button class="secondary-button" onclick="copyShareText()">
+                Text kopieren
+            </button>
+        </div>
+
+        <h2>Meine Disziplinen</h2>
+
+        <ul>
+            ${sports.map((sport, index) => {
+                const s = getStats(sport.name);
+
+                return `
+                    <li style="padding:0">
+                        <button class="sport-link"
+                            onclick="showSport(${index})">
+
+                            <strong>${sport.name} →</strong>
+
+                            <br>
+
+                            <small>
+                                ${s.count} Einheiten
+
+                                ${sport.distance
+                                    ? " · " +
+                                    formatNumber(s.distance) +
+                                    " km"
+                                    : ""}
+                            </small>
+
+                        </button>
+                    </li>
+                `;
+            }).join("")}
+        </ul>
+    `;
+
+    window.scrollTo(0, 0);
+}
     const stats = getStats();
 
     main.innerHTML = `

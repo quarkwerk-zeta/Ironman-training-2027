@@ -243,3 +243,108 @@ form .primary-button {
     color: #a1a1aa;
     font-size: 13px;
 }
+/* SHARE CARD */
+
+.share-card {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(145deg, #17191f, #111216);
+    border: 1px solid #292c33;
+    border-radius: 20px;
+    padding: 22px;
+    margin-bottom: 14px;
+}
+
+.share-card::after {
+    content: "ROAD TO IRONMAN";
+    position: absolute;
+    right: -18px;
+    bottom: 18px;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: rgba(255, 255, 255, 0.05);
+    transform: rotate(-90deg);
+    transform-origin: bottom right;
+}
+
+.share-kicker {
+    margin: 0 0 8px;
+    color: #4ade80;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.4px;
+}
+
+.share-title {
+    margin: 0 0 6px;
+    font-size: 28px;
+    line-height: 1.1;
+}
+
+.share-period {
+    margin: 0 0 18px;
+    color: #a1a1aa;
+    font-size: 14px;
+}
+
+.share-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.share-metric {
+    background: #101114;
+    border: 1px solid #292c33;
+    border-radius: 14px;
+    padding: 14px;
+}
+
+.share-metric small {
+    display: block;
+    color: #a1a1aa;
+    font-size: 12px;
+}
+
+.share-metric strong {
+    display: block;
+    margin-top: 6px;
+    font-size: 22px;
+}
+
+.share-quote {
+    margin: 0;
+    font-weight: 600;
+}
+
+.share-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-bottom: 26px;
+}
+
+.secondary-button {
+    width: 100%;
+    background: #1c1e23;
+    color: #ffffff;
+    border: 1px solid #393c44;
+    border-radius: 12px;
+    padding: 16px;
+    font-size: 16px;
+    font-weight: 600;
+    font-family: inherit;
+}
+
+.secondary-button:hover {
+    opacity: 0.95;
+}
+
+@media (min-width: 601px) {
+    .share-actions {
+        grid-template-columns: 1fr 1fr;
+    }
+}
