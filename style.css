@@ -1,0 +1,104 @@
+
+/* Grundeinstellungen */
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #101114;
+    color: #ffffff;
+    font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+    line-height: 1.5;
+}
+
+/* Kopfbereich */
+header {
+    max-width: 800px;
+    margin: auto;
+    padding: 32px 20px 20px;
+}
+
+header h1 {
+    font-size: 32px;
+    letter-spacing: -1px;
+    margin: 0;
+}
+
+header p {
+    color: #4ade80;
+    margin: 5px 0;
+    font-size: 14px;
+}
+
+/* Hauptbereich */
+main {
+    max-width: 800px;
+    margin: auto;
+    padding: 10px 20px 40px;
+}
+
+h2 {
+    font-size: 18px;
+    margin-top: 30px;
+    margin-bottom: 15px;
+}
+
+/* Statistik-Karten */
+main p {
+    background: #1c1e23;
+    padding: 20px;
+    border-radius: 14px;
+    border: 1px solid #292c33;
+}
+
+/* Disziplinen */
+ul {
+    list-style: none;
+    padding: 0;
+}
+
+li {
+    background: #1c1e23;
+    padding: 20px;
+    margin-bottom: 10px;
+    border-radius: 14px;
+    border: 1px solid #292c33;
+    font-weight: 500;
+}
+
+/* Farben der Sportarten */
+li:nth-child(1) {
+    border-left: 4px solid #60a5fa;
+}
+
+li:nth-child(2) {
+    border-left: 4px solid #fb923c;
+}
+
+li:nth-child(3) {
+    border-left: 4px solid #22d3ee;
+}
+
+li:nth-child(4) {
+    border-left: 4px solid #c084fc;
+}
+
+li:nth-child(5) {
+    border-left: 4px solid #4ade80;
+}
+
+/* Smartphone-Optimierung */
+@media (max-width: 600px) {
+    header h1 {
+        font-size: 28px;
+    }
+
+    main {
+        padding: 10px 16px 40px;
+    }
+
+    li {
+        min-height: 60px;
+    }
+}
