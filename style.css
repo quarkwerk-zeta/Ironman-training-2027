@@ -170,3 +170,46 @@ button:disabled {
     cursor: not-allowed;
     opacity: 0.6;
 }
+
+/* TRAININGSFORMULAR */
+
+form {
+    background: #1c1e23;
+    border-radius: 16px;
+    padding: 20px;
+    border: 1px solid #292c33;
+}
+
+form label {
+    display: block;
+    font-size: 14px;
+    color: #a1a1aa;
+    margin-bottom: 8px;
+}
+
+form input {
+    display: block;
+    width: 100%;
+    background: #101114;
+    color: #ffffff;
+    border: 1px solid #393c44;
+    border-radius: 10px;
+    padding: 14px;
+    font-size: 16px;
+    font-family: inherit;
+    min-height: 52px;
+    margin-bottom: 20px;
+    color-scheme: dark;
+}
+
+form input:focus {
+    outline: 2px solid #4ade80;
+}
+
+form input[readonly] {
+    color: #a1a1aa;
+}
+
+form .primary-button {
+    margin-top: 10px;
+}
