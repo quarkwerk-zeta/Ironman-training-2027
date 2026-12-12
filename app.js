@@ -1,5 +1,7 @@
 
-// Unsere fünf Disziplinen
+// ROAD TO IRONMAN
+// Persönliches Trainingsarchiv
+
 const sports = [
     { name: "Radfahren", distance: true },
     { name: "Laufen", distance: true },
@@ -8,67 +10,282 @@ const sports = [
     { name: "Mobility", distance: false }
 ];
 
-// Startseite speichern
+const STORAGE_KEY = "ironman_trainings";
 const main = document.querySelector("main");
-const dashboardHTML = main.innerHTML;
 
-// Startseite anzeigen
-function showDashboard() {
-    main.innerHTML = dashboardHTML;
-    activateNavigation();
-    window.scrollTo(0, 0);
+let selectedYear = String(new Date().getFullYear());
+let storageError = false;
+
+// DATENSPEICHERUNG
+
+function loadTrainings() {
+    try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        const data = saved ? JSON.parse(saved) : [];
+
+        if (!Array.isArray(data)) {
+            throw new Error("Ungültige Trainingsdaten");
+        }
+
+        return data;
+    } catch (error) {
+        storageError = true;
+        alert("Trainingsdaten konnten nicht geladen werden. Die Originaldaten bleiben erhalten.");
+        return [];
+    }
 }
 
-// Sportarten anklickbar machen
-function activateNavigation() {
-    document.querySelectorAll("main li").forEach((item, index) => {
-        item.style.padding = "0";
+let trainings = loadTrainings();
 
-        const button = document.createElement("button");
-        button.className = "sport-link";
-        button.textContent = sports[index].name + " →";
-        button.addEventListener("click", () => showSport(index));
+function saveTrainings(data) {
+    if (storageError) {
+        throw new Error("Datenspeicher gesperrt");
+    }
 
-        item.replaceChildren(button);
+    localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(data)
+    );
+}
+
+// DATUM UND FORMATIERUNG
+
+function todayDate() {
+    const now = new Date();
+
+    return new Date(
+        now.getTime() - now.getTimezoneOffset() * 60000
+    ).toISOString().slice(0, 10);
+}
+
+function formatDate(date) {
+    return new Date(date + "T00:00:00")
+        .toLocaleDateString("de-DE");
+}
+
+function formatNumber(number) {
+    return number.toLocaleString("de-DE", {
+        maximumFractionDigits: 2
     });
 }
 
-// Individuelle Sportseite anzeigen
+// JAHRESAUSWAHL
+
+function getYears() {
+    const currentYear = new Date().getFullYear();
+
+    return [...new Set([
+        String(currentYear),
+        "2027",
+        ...trainings.map(t => t.date.slice(0, 4))
+    ])].sort((a, b) => Number(b) - Number(a));
+}
+
+function yearSelector(sportIndex = null) {
+    return `
+        <label for="year-select">Zeitraum</label>
+
+        <select id="year-select"
+            onchange="changeYear(this.value, ${sportIndex})"
+            style="width:100%; padding:14px;
+            margin:10px 0 20px;
+            background:#1c1e23; color:white;
+            border:1px solid #393c44;
+            border-radius:12px; font-size:16px;">
+
+            <option value="all"
+                ${selectedYear === "all" ? "selected" : ""}>
+                Gesamt – alle Jahre
+            </option>
+
+            ${getYears().map(year => `
+                <option value="${year}"
+                    ${selectedYear === year ? "selected" : ""}>
+                    ${year}
+                </option>
+            `).join("")}
+
+        </select>
+    `;
+}
+
+function changeYear(year, sportIndex) {
+    selectedYear = year;
+
+    if (sportIndex === null) {
+        showDashboard();
+    } else {
+        showSport(sportIndex);
+    }
+}
+
+// STATISTIKEN
+
+function getStats(sportName = null) {
+    const all = trainings.filter(t =>
+        sportName === null || t.sport === sportName
+    );
+
+    const history = all.filter(t =>
+        selectedYear === "all" ||
+        t.date.startsWith(selectedYear + "-")
+    ).sort((a, b) => b.date.localeCompare(a.date));
+
+    const completed = history.filter(
+        t => t.date <= todayDate()
+    );
+
+    const monday = new Date();
+    monday.setHours(0, 0, 0, 0);
+
+    monday.setDate(
+        monday.getDate() -
+        ((monday.getDay() + 6) % 7)
+    );
+
+    const week = all.filter(t => {
+        const date = new Date(t.date + "T00:00:00");
+
+        return date >= monday &&
+            t.date <= todayDate();
+    });
+
+    return {
+        count: completed.length,
+
+        distance: completed.reduce(
+            (sum, t) => sum + (t.distanceKm || 0), 0
+        ),
+
+        hours: completed.reduce(
+            (sum, t) => sum + t.durationMinutes, 0
+        ) / 60,
+
+        weekHours: week.reduce(
+            (sum, t) => sum + t.durationMinutes, 0
+        ) / 60,
+
+        lastDate: completed.length
+            ? formatDate(completed[0].date)
+            : "–",
+
+        history
+    };
+}
+
+function statCard(label, value) {
+    return `
+        <div class="stat-card">
+            <small>${label}</small>
+            <strong>${value}</strong>
+        </div>
+    `;
+}
+
+// STARTSEITE
+
+function showDashboard() {
+    const stats = getStats();
+
+    main.innerHTML = `
+        ${yearSelector()}
+
+        <h2>Meine Übersicht</h2>
+
+        <div class="stats-grid">
+
+            ${statCard("Trainingseinheiten", stats.count)}
+
+            ${statCard(
+                "Trainingsstunden",
+                formatNumber(stats.hours) + " h"
+            )}
+
+            ${statCard(
+                "Aktuelle Woche",
+                formatNumber(stats.weekHours) + " h"
+            )}
+
+            ${statCard(
+                "Letztes Training",
+                stats.lastDate
+            )}
+
+        </div>
+
+        <h2>Meine Disziplinen</h2>
+
+        <ul>
+            ${sports.map((sport, index) => {
+                const s = getStats(sport.name);
+
+                return `
+                    <li style="padding:0">
+                        <button class="sport-link"
+                            onclick="showSport(${index})">
+
+                            <strong>${sport.name} →</strong>
+
+                            <br>
+
+                            <small>
+                                ${s.count} Einheiten
+
+                                ${sport.distance
+                                    ? " · " +
+                                    formatNumber(s.distance) +
+                                    " km"
+                                    : ""}
+                            </small>
+
+                        </button>
+                    </li>
+                `;
+            }).join("")}
+        </ul>
+    `;
+
+    window.scrollTo(0, 0);
+}
+
+// SPORTSEITEN
 
 function showSport(index) {
     const sport = sports[index];
     const stats = getStats(sport.name);
 
     main.innerHTML = `
-        <button class="back-button" onclick="showDashboard()">
+        <button class="back-button"
+            onclick="showDashboard()">
             ← Zurück zur Übersicht
         </button>
 
         <h2>${sport.name}</h2>
 
+        ${yearSelector(index)}
+
         <div class="stats-grid">
 
-            <div class="stat-card">
-                <small>Einheiten ${selectedYear}</small>
-                <strong>${stats.count}</strong>
-            </div>
+            ${statCard("Einheiten", stats.count)}
 
-            <div class="stat-card">
-                <small>Diese Woche</small>
-                <strong>${stats.hours} h</strong>
-            </div>
+            ${statCard(
+                "Trainingsstunden",
+                formatNumber(stats.hours) + " h"
+            )}
 
-            ${sport.distance ? `
-                <div class="stat-card">
-                    <small>Jahresdistanz</small>
-                    <strong>${stats.distance} km</strong>
-                </div>
-            ` : ""}
+            ${sport.distance
+                ? statCard(
+                    "Gesamtdistanz",
+                    formatNumber(stats.distance) + " km"
+                )
+                : ""}
 
-            <div class="stat-card">
-                <small>Letztes Training</small>
-                <strong>${stats.lastDate}</strong>
-            </div>
+            ${statCard(
+                "Aktuelle Woche",
+                formatNumber(stats.weekHours) + " h"
+            )}
+
+            ${statCard("Letztes Training", stats.lastDate)}
 
         </div>
 
@@ -83,75 +300,46 @@ function showSport(index) {
         <h2>Trainingsverlauf</h2>
 
         ${stats.history.length === 0
-            ? "<p>Noch keine Trainingseinheiten vorhanden.</p>"
-            : stats.history.map(training => `
+            ? "<p>Noch keine Trainings vorhanden.</p>"
+            : stats.history.map(t => `
                 <div class="training-card">
 
                     <div class="training-info">
                         <strong>${sport.name}</strong>
-                        <small>
-                            ${new Date(training.date + "T00:00:00")
-                                .toLocaleDateString("de-DE")}
-                        </small>
+                        <small>${formatDate(t.date)}</small>
+
+                        ${t.date > todayDate()
+                            ? "<small>Zukünftiger Eintrag</small>"
+                            : ""}
                     </div>
 
                     <div class="training-values">
+
                         ${sport.distance
-                            ? `<strong>${training.distanceKm} km</strong>`
+                            ? `<strong>
+                                ${formatNumber(t.distanceKm || 0)} km
+                               </strong>`
                             : ""}
-                        <small>${training.durationMinutes} min</small>
+
+                        <small>${t.durationMinutes} min</small>
+
                     </div>
 
                 </div>
-            `).join("")
-        }
+            `).join("")}
     `;
 
     window.scrollTo(0, 0);
 }
- 
-
-// Navigation beim Start aktivieren
-activateNavigation();
-
-// DATENSPEICHERUNG
-
-const STORAGE_KEY = "ironman_trainings";
-
-// Gespeicherte Trainings laden
-function loadTrainings() {
-    const saved = localStorage.getItem(STORAGE_KEY);
-
-    if (saved === null) {
-        return [];
-    }
-
-    return JSON.parse(saved);
-}
-
-// Trainings speichern
-function saveTrainings(trainings) {
-    localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(trainings)
-    );
-}
-
-// Trainingsdaten beim Start laden
-let trainings = loadTrainings();
 
 // TRAININGSFORMULAR
 
 function showTrainingForm(index) {
     const sport = sports[index];
 
-    const today = new Date();
-    const localDate = new Date(
-        today.getTime() - today.getTimezoneOffset() * 60000
-    ).toISOString().slice(0, 10);
-
     main.innerHTML = `
-        <button class="back-button" onclick="showSport(${index})">
+        <button class="back-button"
+            onclick="showSport(${index})">
             ← Zurück
         </button>
 
@@ -160,25 +348,40 @@ function showTrainingForm(index) {
         <form id="training-form">
 
             <label>Sportart</label>
-            <input type="text" value="${sport.name}" readonly>
+            <input type="text"
+                value="${sport.name}" readonly>
 
-            <label>Datum</label>
-            <input type="date" id="training-date"
-                value="${localDate}" required>
+            <label for="training-date">Datum</label>
+            <input type="date"
+                id="training-date"
+                value="${todayDate()}"
+                max="${todayDate()}"
+                required>
 
             ${sport.distance ? `
-                <label>Distanz (km)</label>
-                <input type="number" id="training-distance"
-                    min="0" step="0.01"
-                    placeholder="z. B. 10,5" required>
+                <label for="training-distance">
+                    Distanz (km)
+                </label>
+
+                <input type="number"
+                    id="training-distance"
+                    min="0"
+                    step="0.01"
+                    required>
             ` : ""}
 
-            <label>Dauer (Minuten)</label>
-            <input type="number" id="training-duration"
-                min="1" step="1"
-                placeholder="z. B. 60" required>
+            <label for="training-duration">
+                Dauer (Minuten)
+            </label>
 
-            <button type="submit" class="primary-button">
+            <input type="number"
+                id="training-duration"
+                min="1"
+                step="1"
+                required>
+
+            <button type="submit"
+                class="primary-button">
                 Training speichern
             </button>
 
@@ -187,27 +390,43 @@ function showTrainingForm(index) {
 
     document.getElementById("training-form")
         .addEventListener("submit", function(event) {
+
             event.preventDefault();
 
             const training = {
                 id: crypto.randomUUID(),
-                date: document.getElementById("training-date").value,
+
+                date: document.getElementById(
+                    "training-date"
+                ).value,
+
                 sport: sport.name,
+
                 distanceKm: sport.distance
-                    ? Number(document.getElementById("training-distance").value)
+                    ? Number(document.getElementById(
+                        "training-distance"
+                    ).value)
                     : null,
+
                 durationMinutes: Number(
-                    document.getElementById("training-duration").value
+                    document.getElementById(
+                        "training-duration"
+                    ).value
                 )
             };
 
-            const updatedTrainings = [...trainings, training];
-
             try {
-                saveTrainings(updatedTrainings);
-                trainings = updatedTrainings;
-                alert("Training erfolgreich gespeichert!");
+                const updated = [...trainings, training];
+
+                saveTrainings(updated);
+                trainings = updated;
+
+                if (selectedYear !== "all") {
+                    selectedYear = training.date.slice(0, 4);
+                }
+
                 showSport(index);
+
             } catch (error) {
                 alert("Training konnte nicht gespeichert werden.");
             }
@@ -216,70 +435,12 @@ function showTrainingForm(index) {
     window.scrollTo(0, 0);
 }
 
-// TRAININGSSTATISTIKEN
+// DASHBOARD STARTEN
 
-const selectedYear = 2027;
+const subtitle = document.querySelector("header p");
 
-// Aktuelle Woche bestimmen
-function getWeekRange() {
-    const monday = new Date();
-    monday.setHours(0, 0, 0, 0);
-
-    const day = monday.getDay();
-    monday.setDate(
-        monday.getDate() - ((day + 6) % 7)
-    );
-
-    const nextMonday = new Date(monday);
-    nextMonday.setDate(monday.getDate() + 7);
-
-    return { monday, nextMonday };
+if (subtitle) {
+    subtitle.textContent = "Personal Training Dashboard";
 }
 
-// Trainingsstatistiken berechnen
-function getStats(sportName) {
-    const sportTrainings = trainings.filter(
-        t => t.sport === sportName
-    );
-
-    const yearTrainings = sportTrainings.filter(
-        t => t.date.startsWith(String(selectedYear))
-    );
-
-    const { monday, nextMonday } = getWeekRange();
-
-    const weekTrainings = sportTrainings.filter(t => {
-        const date = new Date(t.date + "T00:00:00");
-        return date >= monday && date < nextMonday;
-    });
-
-    const distance = yearTrainings.reduce(
-        (sum, t) => sum + (t.distanceKm || 0), 0
-    );
-
-    const minutes = weekTrainings.reduce(
-        (sum, t) => sum + t.durationMinutes, 0
-    );
-
-    const today = new Date();
-    today.setHours(23, 59, 59, 999);
-
-    const sorted = [...sportTrainings].sort(
-        (a, b) => b.date.localeCompare(a.date)
-    );
-
-    const lastTraining = sorted.find(
-        t => new Date(t.date + "T00:00:00") <= today
-    );
-
-    return {
-        count: yearTrainings.length,
-        distance: distance.toFixed(2),
-        hours: (minutes / 60).toFixed(1),
-        lastDate: lastTraining
-            ? new Date(lastTraining.date + "T00:00:00")
-                .toLocaleDateString("de-DE")
-            : "–",
-        history: sorted
-    };
-}
+showDashboard();
