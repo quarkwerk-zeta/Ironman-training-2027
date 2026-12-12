@@ -34,7 +34,82 @@ function activateNavigation() {
 }
 
 // Individuelle Sportseite anzeigen
+
 function showSport(index) {
+    const sport = sports[index];
+    const stats = getStats(sport.name);
+
+    main.innerHTML = `
+        <button class="back-button" onclick="showDashboard()">
+            ← Zurück zur Übersicht
+        </button>
+
+        <h2>${sport.name}</h2>
+
+        <div class="stats-grid">
+
+            <div class="stat-card">
+                <small>Einheiten ${selectedYear}</small>
+                <strong>${stats.count}</strong>
+            </div>
+
+            <div class="stat-card">
+                <small>Diese Woche</small>
+                <strong>${stats.hours} h</strong>
+            </div>
+
+            ${sport.distance ? `
+                <div class="stat-card">
+                    <small>Jahresdistanz</small>
+                    <strong>${stats.distance} km</strong>
+                </div>
+            ` : ""}
+
+            <div class="stat-card">
+                <small>Letztes Training</small>
+                <strong>${stats.lastDate}</strong>
+            </div>
+
+        </div>
+
+        <h2>Meine Trainingsziele</h2>
+        <p>Noch kein Ziel festgelegt.</p>
+
+        <button class="primary-button"
+            onclick="showTrainingForm(${index})">
+            + Training hinzufügen
+        </button>
+
+        <h2>Trainingsverlauf</h2>
+
+        ${stats.history.length === 0
+            ? "<p>Noch keine Trainingseinheiten vorhanden.</p>"
+            : stats.history.map(training => `
+                <div class="training-card">
+
+                    <div class="training-info">
+                        <strong>${sport.name}</strong>
+                        <small>
+                            ${new Date(training.date + "T00:00:00")
+                                .toLocaleDateString("de-DE")}
+                        </small>
+                    </div>
+
+                    <div class="training-values">
+                        ${sport.distance
+                            ? `<strong>${training.distanceKm} km</strong>`
+                            : ""}
+                        <small>${training.durationMinutes} min</small>
+                    </div>
+
+                </div>
+            `).join("")
+        }
+    `;
+
+    window.scrollTo(0, 0);
+}
+ {
     const sport = sports[index];
 
     main.innerHTML = `
@@ -185,4 +260,72 @@ function showTrainingForm(index) {
         });
 
     window.scrollTo(0, 0);
+}
+
+// TRAININGSSTATISTIKEN
+
+const selectedYear = 2027;
+
+// Aktuelle Woche bestimmen
+function getWeekRange() {
+    const monday = new Date();
+    monday.setHours(0, 0, 0, 0);
+
+    const day = monday.getDay();
+    monday.setDate(
+        monday.getDate() - ((day + 6) % 7)
+    );
+
+    const nextMonday = new Date(monday);
+    nextMonday.setDate(monday.getDate() + 7);
+
+    return { monday, nextMonday };
+}
+
+// Trainingsstatistiken berechnen
+function getStats(sportName) {
+    const sportTrainings = trainings.filter(
+        t => t.sport === sportName
+    );
+
+    const yearTrainings = sportTrainings.filter(
+        t => t.date.startsWith(String(selectedYear))
+    );
+
+    const { monday, nextMonday } = getWeekRange();
+
+    const weekTrainings = sportTrainings.filter(t => {
+        const date = new Date(t.date + "T00:00:00");
+        return date >= monday && date < nextMonday;
+    });
+
+    const distance = yearTrainings.reduce(
+        (sum, t) => sum + (t.distanceKm || 0), 0
+    );
+
+    const minutes = weekTrainings.reduce(
+        (sum, t) => sum + t.durationMinutes, 0
+    );
+
+    const today = new Date();
+    today.setHours(23, 59, 59, 999);
+
+    const sorted = [...sportTrainings].sort(
+        (a, b) => b.date.localeCompare(a.date)
+    );
+
+    const lastTraining = sorted.find(
+        t => new Date(t.date + "T00:00:00") <= today
+    );
+
+    return {
+        count: yearTrainings.length,
+        distance: distance.toFixed(2),
+        hours: (minutes / 60).toFixed(1),
+        lastDate: lastTraining
+            ? new Date(lastTraining.date + "T00:00:00")
+                .toLocaleDateString("de-DE")
+            : "–",
+        history: sorted
+    };
 }

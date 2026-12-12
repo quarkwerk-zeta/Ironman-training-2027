@@ -213,3 +213,33 @@ form input[readonly] {
 form .primary-button {
     margin-top: 10px;
 }
+
+/* TRAININGSVERLAUF */
+
+.training-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    background: #1c1e23;
+    border: 1px solid #292c33;
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 10px;
+}
+
+.training-info,
+.training-values {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.training-values {
+    text-align: right;
+}
+
+.training-card small {
+    color: #a1a1aa;
+    font-size: 13px;
+}
