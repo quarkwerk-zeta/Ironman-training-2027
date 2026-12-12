@@ -109,53 +109,7 @@ function showSport(index) {
 
     window.scrollTo(0, 0);
 }
- {
-    const sport = sports[index];
-
-    main.innerHTML = `
-        <button class="back-button" onclick="showDashboard()">
-            ← Zurück zur Übersicht
-        </button>
-
-        <h2>${sport.name}</h2>
-
-        <div class="stats-grid">
-            <div class="stat-card">
-                <small>Einheiten 2027</small>
-                <strong>0</strong>
-            </div>
-
-            <div class="stat-card">
-                <small>Diese Woche</small>
-                <strong>0 h</strong>
-            </div>
-
-            ${sport.distance ? `
-                <div class="stat-card">
-                    <small>Jahresdistanz</small>
-                    <strong>0 km</strong>
-                </div>
-            ` : ""}
-
-            <div class="stat-card">
-                <small>Letztes Training</small>
-                <strong>–</strong>
-            </div>
-        </div>
-
-        <h2>Meine Trainingsziele</h2>
-        <p>Noch kein Ziel festgelegt.</p>
-
-        <button class="primary-button" onclick="showTrainingForm(${index})">
-            + Training hinzufügen
-        </button>
-
-        <h2>Trainingsverlauf</h2>
-        <p>Noch keine Trainingseinheiten vorhanden.</p>
-    `;
-
-    window.scrollTo(0, 0);
-}
+ 
 
 // Navigation beim Start aktivieren
 activateNavigation();
